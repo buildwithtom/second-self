@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#18131d">
+<meta name="description" content="A four-room puzzle for two selves and one beat.">
+<title>Second Self</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#18131d;--cream:#f4dfb6;--muted:#baa9ac;--gold:#f4bb6a;--rose:#f2aebd;--line:#59404d;--floor:#302432;--black:#160f19}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% -20%,#462c3a 0,transparent 60%),var(--bg);color:var(--cream);font-family:"Trebuchet MS",sans-serif;padding:14px 16px max(16px,env(safe-area-inset-bottom));}
+main{max-width:580px;margin:auto}
+.mast{border-top:1px solid #976b65;text-align:center;position:relative;padding:10px 2px 9px}
+.mast:before,.mast:after{content:"✦";position:absolute;top:-9px;color:var(--gold);font-size:13px;background:#2f2130}
+.mast:before{left:0}.mast:after{right:0}
+.eyebrow,.room-index,.readout,.key,.legend,.results,.stage-bar,summary{font-family:"Courier New",monospace}
+.eyebrow{letter-spacing:.24em;text-transform:uppercase;color:var(--gold);font-size:.66rem;margin:4px 0 1px}
+h1{font-family:"Baskerville","Palatino Linotype",Palatino,Georgia,serif;font-weight:400;line-height:.94;font-size:clamp(3.2rem,11vw,6rem);letter-spacing:-.075em;margin:0}
+h1 em{font-weight:400;color:var(--rose);margin-left:.06em}
+.tag{color:var(--muted);font-size:.86rem;margin:8px 0 0}
+.proscenium{position:relative;overflow:hidden;border:1px solid #725261;border-radius:48% 48% 8px 8px / 18px 18px 8px 8px;background:var(--black);padding:12px 10px 8px;box-shadow:0 8px 32px #0e0a1280}
+.proscenium:before,.proscenium:after{position:absolute;content:"";height:62px;width:52px;top:0;pointer-events:none;background:repeating-linear-gradient(90deg,#6b354a,#6b354a 5px,#48263b 9px,#7b3f51 13px);opacity:.82}
+.proscenium:before{left:0;clip-path:polygon(0 0,100% 0,0 100%)}.proscenium:after{right:0;clip-path:polygon(0 0,100% 0,100% 100%)}
+.stage-bar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 10px 7px}
+.room-index{color:var(--rose);font-size:.63rem;letter-spacing:.12em;display:block}
+h2{font:400 clamp(1.12rem,5vw,1.55rem) "Baskerville",Georgia,serif;margin:1px 0 0}
+.marks{display:flex;gap:3px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.scene{width:32px;height:44px;border:1px solid #694c5e;background:#2b1e2c;color:var(--muted);border-radius:50% 50% 4px 4px;font-size:.75rem}
+.scene[aria-current="step"]{background:var(--cream);color:#211522;border-color:var(--cream);font-weight:bold}
+.board{position:relative;display:grid;grid-template-columns:repeat(var(--cols),1fr);aspect-ratio:var(--cols)/var(--rows);border:1px solid #614655;overflow:hidden;isolation:isolate;touch-action:none}
+.cell{position:relative;display:grid;place-items:center;background:var(--floor);box-shadow:inset 0 0 0 1px #211725;color:var(--rose);font:700 clamp(.72rem,4.5vw,1.35rem) Georgia,serif;line-height:1}
+.cell:nth-child(even){background:#352736}
+.cell.wall{background:repeating-linear-gradient(137deg,#211823 0 4px,#291e2b 4px 8px);box-shadow:inset 0 0 0 1px #3b2b3a}
+.cell.switch{color:var(--gold);background:#3b2a2d}
+.cell.switch.on{color:#211522;background:var(--gold)}
+.cell.door{background:repeating-linear-gradient(90deg,#552d3d 0 3px,#332230 3px 6px);color:#f8c8c2}
+.cell.door.on{background:#372b35;color:var(--gold)}
+.cell.exit{background:#45312d;color:var(--gold)}
+.cell.target{background:#443044;color:var(--rose)}
+.token{position:absolute;z-index:2;width:calc(70% / var(--cols));height:auto;aspect-ratio:1;transform:translate(-50%,-50%);transition:left .15s ease-out,top .15s ease-out;pointer-events:none;display:grid;place-items:center}
+.token svg{display:block;width:100%;height:100%;overflow:visible}
+.token.shadow{z-index:3}.token.overlap{transform:translate(-34%,-62%) scale(.82)}
+.legend{display:flex;flex-wrap:wrap;column-gap:12px;row-gap:3px;justify-content:center;padding:7px 1px 1px;font-size:clamp(.62rem,2.8vw,.72rem);color:var(--muted)}
+.legend i{font-style:normal;color:var(--gold)}.legend .pink{color:var(--rose)}
+.cue{min-height:2.25em;margin:8px 0 5px;color:#f2d1b7;font-size:.83rem;line-height:1.25;text-align:center}
+.readout{display:flex;justify-content:center;align-items:center;gap:14px;color:var(--muted);font-size:.71rem;letter-spacing:.04em}
+.readout b{color:var(--rose);font-size:.92rem}
+.console{margin:8px auto 0;display:grid;grid-template-columns:auto minmax(0,140px);gap:12px;justify-content:center;align-items:center}
+.pad{display:grid;grid-template-columns:repeat(3,47px);grid-template-rows:repeat(3,44px);gap:4px}
+.key{border:1px solid #866473;background:#382738;border-radius:5px;box-shadow:0 2px 0 #08070d;font-size:1.24rem;min-width:0;display:grid;place-items:center;line-height:1}
+.key:active{transform:translateY(2px);box-shadow:none;background:#5b3b50}
+.key.up{grid-column:2}.key.left{grid-column:1}.key.wait{grid-column:2;font-size:.69rem;background:#59394b;color:#fff1ce}.key.right{grid-column:3}.key.down{grid-column:2;grid-row:3}
+.side{display:grid;gap:4px}.side button{min-height:44px;border:0;border-bottom:1px solid #684c5b;background:transparent;text-align:left;padding:3px 9px;font-size:.82rem;color:#e3c8c2}
+.side button:disabled{opacity:.45;cursor:default}
+button:focus-visible,summary:focus-visible{outline:2px dashed var(--gold);outline-offset:3px}
+.results{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:7px 0 0;color:var(--gold);font-size:.75rem}
+.results[hidden]{display:none}
+.results button{min-height:36px;border:1px solid var(--gold);background:#f3bd79;color:#291b26;border-radius:4px;padding:4px 10px;font-weight:bold}
+details{border-top:1px solid var(--line);margin:10px auto 0;padding:6px 0;text-align:center;color:var(--muted);font-size:.78rem}
+summary{cursor:pointer;color:#dcc4bf;font-size:.69rem;letter-spacing:.02em}
+details p{max-width:41ch;margin:8px auto 3px;line-height:1.45}
+@media(min-width:650px){body{padding-top:28px}.mast{padding-bottom:15px}.proscenium{padding:18px 18px 10px}.stage-bar{padding-bottom:11px}.console{margin-top:12px}}
+@media(max-width:359px){body{padding-left:10px;padding-right:10px}.console{gap:8px}.stage-bar{padding-left:5px;padding-right:3px}.scene{width:27px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main>
+<header class="mast"><p class="eyebrow">The Midnight Theatre presents</p><h1>Second <em>Self</em></h1><p class="tag">One step now. One step behind.</p></header>
+<section class="proscenium" aria-labelledby="room-title">
+<div class="stage-bar"><div><span class="room-index" id="room-index"></span><h2 id="room-title"></h2></div><nav class="marks" id="rooms" aria-label="Choose a scene"></nav></div>
+<div class="board" id="board" role="img" aria-label="Puzzle board"></div>
+<div class="legend" aria-label="Map key"><span><i>◉</i> You</span><span><i class="pink">◉</i> Shadow</span><span><i>✦</i> Your exit</span><span><i class="pink">◇</i> Shadow mark</span><span><i>⊙</i> Plate</span></div>
+</section>
+<p id="cue" class="cue" aria-live="polite"></p>
+<div class="readout"><span>BEATS <b id="beats">00</b></span><span>SHADOW QUEUE <b id="queue">·</b></span></div>
+<div class="console" aria-label="Game controls">
+  <div class="pad">
+    <button type="button" class="key up" data-move="up" aria-label="Move up">↑</button>
+    <button type="button" class="key down" data-move="down" aria-label="Move down">↓</button>
+    <button type="button" class="key left" data-move="left" aria-label="Move left">←</button>
+    <button type="button" class="key wait" data-move="wait" aria-label="Wait one beat">WAIT</button>
+    <button type="button" class="key right" data-move="right" aria-label="Move right">→</button>
+  </div>
+  <div class="side"><button type="button" id="undo">↶ Undo</button><button type="button" id="restart">↺ Restart</button></div>
+</div>
+<div id="results" class="results" hidden><strong id="result-text"></strong><button type="button" id="next">Next scene →</button></div>
+<details><summary>How to play</summary><p>Move with the buttons, swipe the board, or use arrow keys. Your shadow copies your last move, one beat late. Wait (Space) so it can catch up. A missed shadow step is lost, and a blocked move by you takes no beat.</p><p>Only the shadow can hold a plate open. Get yourself onto the star and the shadow onto the diamond on the same beat. Z undoes a beat; R restarts.</p></details>
+</main>
+<script id="engine">
+const LEVELS = [
+ {name:"The Follower", hint:"Walk right. At the star, give your shadow one beat to catch up.", rows:["########","#P....E#","#S....T#","########"]},
+ {name:"The Held Door", hint:"Wait near the door until your shadow is standing on the brass plate.", rows:["##########","#P...D..E#","#.##...#.#","#S..o..T.#","#.##.#.#.#","#........#","##########"]},
+ {name:"Crossing Lines", hint:"Your shadow can take a different path even when it copies the same step.", rows:["###########","#P...#...E#","#.##.D.##.#","#....#....#","#S..o...T.#","#..#...#..#","###########"]},
+ {name:"The Last Cue", hint:"There is no straight path. Sometimes the move you need is the one you made a beat ago.", rows:["#########","#P..D..E#","#.#.###.#","#S..o..T#","#########"]}
+];
+const MOVES = {up:[0,-1,"↑"],down:[0,1,"↓"],left:[-1,0,"←"],right:[1,0,"→"],wait:[0,0,"·"]};
+function scene(i){
+ const level=LEVELS[i], h=level.rows.length,w=level.rows[0].length, raw=level.rows.join("");
+ return {...level,w,h, tiles:raw.replace(/[PS]/g,"."), start:{p:raw.indexOf("P"),s:raw.indexOf("S"),last:"wait",turn:0}};
+}
+function win(level,state){return level.tiles[state.p]==="E" && level.tiles[state.s]==="T";}
+function step(level,state,move){
+ if(!Object.hasOwn(MOVES,move))return state;
+ const open=level.tiles[state.s]==="o";
+ function advance(pos,dir){
+   const [dx,dy]=MOVES[dir],x=pos%level.w+dx,y=Math.floor(pos/level.w)+dy;
+   if(x<0||x>=level.w||y<0||y>=level.h)return pos;
+   const n=y*level.w+x,t=level.tiles[n];
+   return t==="#"||(t==="D"&&!open&&n!==pos)?pos:n;
+ }
+ const p=advance(state.p,move);
+ if(move!=="wait"&&p===state.p)return state;
+ return {p,s:advance(state.s,state.last),last:move,turn:state.turn+1};
+}
+</script>
+<script>
+(() => {
+const $=id=>document.getElementById(id), board=$("board"), nav=$("rooms"), cue=$("cue");
+const glyphs={"#":["wall",""],".":["floor",""],"o":["switch","⊙"],D:["door","▥"],E:["exit","✦"],T:["target","◇"]};
+const labels={up:"up",down:"down",left:"left",right:"right",wait:"wait"};
+const dot=(shadow)=>'<svg viewBox="0 0 36 36" aria-hidden="true"><ellipse cx="18" cy="31" rx="13" ry="4" fill="#140e18" opacity=".75"/><path d="M5 29c0-7 3-10 6-12-1-2-1-4-1-6a8 8 0 0 1 16 0c0 2 0 4-1 6 3 2 6 5 6 12-7 4-19 4-26 0Z" fill="'+(shadow?'#381e38':'#f4bb6a')+'" stroke="'+(shadow?'#f2aebd':'#fff0cc')+'" stroke-width="2"/><path d="M14 12h.01m8 0h.01" stroke="'+(shadow?'#f2aebd':'#3a2630')+'" stroke-width="2.5" stroke-linecap="round"/></svg>';
+let current=0, level, state, history=[], player, shadow, pointer=null, best={};
+try{best=JSON.parse(localStorage.getItem("second-self-records-v1")||"{}")||{};}catch{}
+const sceneButtons=LEVELS.map((_,i)=>{const b=document.createElement("button");b.type="button";b.className="scene";b.textContent=String(i+1);b.addEventListener("click",()=>load(i));nav.append(b);return b;});
+function sprite(cls,isShadow){const e=document.createElement("span");e.className="token "+cls;e.innerHTML=dot(isShadow);e.setAttribute("aria-hidden","true");return e;}
+function load(i){
+ current=i;level=scene(i);state=level.start;history=[];pointer=null;
+ $("room-index").textContent="Scene "+String(i+1).padStart(2,"0")+" / "+String(LEVELS.length).padStart(2,"0");
+ $("room-title").textContent=level.name;
+ board.style.setProperty("--cols",level.w);board.style.setProperty("--rows",level.h);
+ const frag=document.createDocumentFragment();
+ [...level.tiles].forEach((c,j)=>{const el=document.createElement("div");const [kind,mark]=glyphs[c];el.className="cell "+kind;el.textContent=mark;el.dataset.tile=j;el.setAttribute("aria-hidden","true");frag.append(el);});
+ player=sprite("you",false);shadow=sprite("shadow",true);
+ frag.append(player,shadow);board.replaceChildren(frag);
+ paint(level.hint);
+}
+function position(el,idx){
+ el.style.left=((idx%level.w+.5)/level.w*100)+"%";
+ el.style.top=((Math.floor(idx/level.w)+.5)/level.h*100)+"%";
+}
+function paint(message){
+ const open=level.tiles[state.s]==="o", won=win(level,state);
+ position(player,state.p);position(shadow,state.s);
+ shadow.classList.toggle("overlap",state.s===state.p);
+ board.querySelectorAll(".switch").forEach(el=>el.classList.toggle("on",Number(el.dataset.tile)===state.s));
+ board.querySelectorAll(".door").forEach(el=>{el.classList.toggle("on",open);el.textContent=open?"┆":"▥";});
+ const describe=idx=>"row "+(Math.floor(idx/level.w)+1)+", column "+(idx%level.w+1);
+ board.setAttribute("aria-label","Puzzle board. You: "+describe(state.p)+". Shadow: "+describe(state.s)+". "+(open?"Door open.":""));
+ $("beats").textContent=String(state.turn).padStart(2,"0");
+ $("queue").textContent=MOVES[state.last][2];$("queue").setAttribute("aria-label",labels[state.last]);
+ $("undo").disabled=!history.length;
+ if(won){
+   if(!best[current]||state.turn<best[current]){best[current]=state.turn;try{localStorage.setItem("second-self-records-v1",JSON.stringify(best));}catch{}}
+   $("result-text").textContent=state.turn+" beats · Best "+best[current];
+   $("next").textContent=current<LEVELS.length-1?"Next scene →":"Back to scene one";
+ }
+ $("results").hidden=!won;
+ sceneButtons.forEach((el,i)=>{if(i===current)el.setAttribute("aria-current","step");else el.removeAttribute("aria-current");el.setAttribute("aria-label","Scene "+(i+1)+": "+LEVELS[i].name+(best[i]?", cleared":""));});
+ cue.textContent=won?(current===LEVELS.length-1?"Curtain call. You and your shadow made it.":"Scene clear. Two marks, perfectly timed."):message;
+}
+function move(dir){
+ if(win(level,state))return;
+ const future=step(level,state,dir);
+ if(future===state){cue.textContent="Blocked. No beat spent.";return;}
+ const open=level.tiles[state.s]==="o";
+ history.push(state);state=future;
+ const now=level.tiles[state.s]==="o";
+ paint(now!==open?(now?"The shadow is holding the door open.":"The shadow left the plate. The door closed."):level.tiles[state.p]==="E"?"You're at the exit. Bring the shadow to its diamond.":level.hint);
+}
+document.querySelectorAll("[data-move]").forEach(b=>b.addEventListener("click",()=>move(b.dataset.move)));
+$("undo").addEventListener("click",()=>{if(history.length){state=history.pop();paint("One beat undone.");}});
+$("restart").addEventListener("click",()=>load(current));
+$("next").addEventListener("click",()=>{load((current+1)%LEVELS.length);sceneButtons[current].focus();});
+document.addEventListener("keydown",e=>{
+ const keys={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",a:"left",s:"down",d:"right"," ":"wait"};
+ const k=e.key.length===1?e.key.toLowerCase():e.key;
+ if(k===" "&&(e.target instanceof Element)&&e.target.closest("button,summary"))return;
+ if(e.altKey||e.metaKey||e.ctrlKey||e.repeat)return;
+ if(Object.hasOwn(keys,k)){e.preventDefault();move(keys[k]);}
+ else if(k==="z")$("undo").click();else if(k==="r")$("restart").click();
+});
+board.addEventListener("pointerdown",e=>{if(!e.isPrimary||e.button!==0)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};board.setPointerCapture(e.pointerId);});
+board.addEventListener("pointerup",e=>{if(!pointer||pointer.id!==e.pointerId)return;const x=e.clientX-pointer.x,y=e.clientY-pointer.y;pointer=null;if(Math.max(Math.abs(x),Math.abs(y))>=18)move(Math.abs(x)>Math.abs(y)?(x>0?"right":"left"):(y>0?"down":"up"));});
+board.addEventListener("pointercancel",()=>{pointer=null;});
+load(0);
+})();
+</script>
+</body>
+</html>
